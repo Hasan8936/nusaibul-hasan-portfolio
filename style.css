@@ -478,6 +478,28 @@ html.js:not(.seen):not(.ready) { overflow: hidden; }
 .top { padding: 4px 0; border: 0; background: none; font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; }
 .top:hover { text-decoration: underline; }
 
+/* ---------- extra 3D pieces ----------
+   pieces.js draws these with one shared WebGL renderer. Until it runs (or when WebGL is missing or
+   software-rendered) the canvases stay display:none and the page keeps its original look. */
+.piece { display: none; opacity: 0; transition: opacity 0.7s; pointer-events: none; }
+.piece.live { display: block; }
+.piece.ready { opacity: 1; }
+
+.card .piece { position: absolute; z-index: 0; right: clamp(12px, 1.4vw, 22px); top: clamp(56px, 5vw, 76px); width: clamp(132px, 11.5vw, 172px); height: clamp(132px, 11.5vw, 172px); }
+.card.has-3d .c-ring { display: none; }
+
+.piece-stack.live { position: relative; flex: 1 1 300px; min-height: 300px; width: 100%; margin-top: 10px; cursor: grab; touch-action: pan-y; pointer-events: auto; }
+.piece-stack:active, .piece-knot:active { cursor: grabbing; }
+.feature.has-3d .f-desc { padding-top: 14px; }
+
+.piece-knot.live { position: absolute; z-index: 1; top: clamp(64px, 9vh, 120px); right: clamp(8px, 5vw, 84px); width: min(42vw, 500px); height: min(42vw, 500px); cursor: grab; touch-action: pan-y; pointer-events: auto; }
+@media (max-width: 760px) {
+  .piece-knot.live { left: 0; right: 0; margin-inline: auto; top: 72px; width: min(78vw, 340px); height: min(78vw, 340px); }
+}
+@media (max-width: 560px) {
+  .card .piece { width: 104px; height: 104px; top: 60px; }
+}
+
 /* ---------- assistant (local FAQ) ---------- */
 .ask { position: fixed; left: clamp(14px, 1.8vw, 24px); top: calc(50% - 28px); z-index: 70; }
 /* row-reverse: the orb stays put at the screen edge and the label slides out to its right, tucked under it */

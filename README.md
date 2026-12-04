@@ -10,6 +10,12 @@ then a cream editorial page: Selected Work, About, Services, Craft and a closing
 - `main.js` - preloader, nav state, rotating role, project preview, craft panel, scroll reveals
   (IntersectionObserver decides when, GSAP plays the tween), lazy 3D.
 - `core.js` - the 3D sculpture in the hero (three.js). Loaded after first paint.
+- `pieces.js` - the extra 3D pieces: four service objects (Services cards), a 19-node technology
+  constellation (Craft panel) and a chrome knot (footer). They share ONE WebGL renderer that draws off-screen
+  and copies each frame into the piece's own 2D canvas, so the page uses two WebGL contexts in total (hero +
+  this) and a piece costs nothing while it is off screen. Loaded only when one of those sections is within
+  about 700px of the viewport. To add or change a piece, edit its `build...` function and the `SPECS` table,
+  then add a `<canvas class="piece" data-piece="name" aria-hidden="true">` where it should appear.
 - `assistant.js` - the "Ask about my work" panel. A keyword FAQ with hand-written answers, not an AI model.
   To add a topic, add an entry to `KB` at the top of the file.
 - `vendor/` - three.js and GSAP (pinned versions, committed so there is no CDN dependency).
@@ -37,6 +43,12 @@ Import the folder into Vercel as a static site (framework preset: Other, no buil
 - Measured locally with Lighthouse on that software-rendered setup (poster mode): performance 81 to 82,
   accessibility 100, best practices 100, SEO 100. Forcing the live scene there raises total blocking time to
   1.4 s (desktop) and 4.2 s (mobile), which a real GPU does not reproduce.
-- The project preview card that follows the cursor only runs on mouse and trackpad devices wider than 900px.
+- The extra pieces follow the same rules as the hero: none are loaded on software-rendered WebGL (the Services
+  cards then keep their numbered circles and Craft and the footer show nothing extra; `?3d=on` forces them),
+  `prefers-reduced-motion` gets one still frame of each, idle pieces draw at 30 to 45 frames a second, and they
+  are hidden from screen readers (the technology buttons remain the way to pick one by keyboard).
+- The constellation talks to the technology list through two DOM events on `#feature`: `techselect`
+  (the list picked something, so turn to that node) and `techpick` (a node was tapped, so pick it in the list).
+- The project preview card that follows the cursor tilts in 3D (CSS only) as it moves. It only runs on mouse and trackpad devices wider than 900px.
   On phones each project shows its screenshot inline instead.
 - The previous dark, slide-style version of this site is kept in the sibling `portfolio-dark/` folder.

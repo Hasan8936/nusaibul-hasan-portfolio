@@ -111,9 +111,13 @@ function setupPeek() {
   });
   const step = () => {
     const { px, py } = target();
-    x += (px - x) * 0.18;
-    y += (py - y) * 0.18;
-    peek.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+    const lagX = px - x, lagY = py - y;
+    x += lagX * 0.18;
+    y += lagY * 0.18;
+    // the card tilts in 3D toward the way it is being dragged (CSS only, so it works without WebGL)
+    const ry = reduce ? 0 : clamp(lagX * 0.09, -16, 16);
+    const rx = reduce ? 0 : clamp(-lagY * 0.09, -12, 12);
+    peek.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) perspective(800px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
     raf = on || Math.abs(px - x) > 0.5 || Math.abs(py - y) > 0.5 ? requestAnimationFrame(step) : 0;
   };
   $$('.project').forEach((row) => {
@@ -147,7 +151,11 @@ function setupCraft() {
     feature.classList.remove('swap');
     void feature.offsetWidth; // restart the CSS animation
     feature.classList.add('swap');
+    // the 3D constellation (pieces.js) turns to this technology
+    feature.dispatchEvent(new CustomEvent('techselect', { detail: { index: techs.indexOf(btn) } }));
   };
+  // ...and tapping a node in the constellation picks that technology here
+  feature.addEventListener('techpick', (e) => { const t = techs[e.detail.index]; if (t) select(t); });
   techs.forEach((t) => {
     t.addEventListener('click', () => select(t));
     t.addEventListener('focus', () => select(t));
@@ -279,6 +287,29 @@ async function setupCore(liveOK) {
   }
 }
 
+/* ---------- extra 3D pieces (lazy): service objects, technology constellation, footer knot ---------- */
+// pieces.js is only fetched once one of their sections is within ~700px of the viewport, and never on
+// software-rendered WebGL (same check as the hero), where the page keeps its original circles and numbers.
+function setupPieces(liveOK) {
+  const canvases = $$('canvas.piece');
+  if (!canvases.length) return;
+  let started = false;
+  const watcher = new IntersectionObserver(async (entries) => {
+    if (started || !entries.some((en) => en.isIntersecting)) return;
+    started = true;
+    watcher.disconnect();
+    if (!(await liveOK)) return;
+    try {
+      const { initPieces } = await import('./pieces.js');
+      await initPieces(canvases, { reduced: reduce });
+    } catch (err) {
+      console.warn('3D pieces unavailable:', err);
+    }
+  }, { rootMargin: '700px 0px' });
+  // the canvases are display:none until they are ready, so watch the elements that hold them
+  new Set(canvases.map((c) => c.parentElement)).forEach((el) => watcher.observe(el));
+}
+
 /* ---------- boot ---------- */
 const onSection = setupAsk();
 setupNav(onSection);
@@ -305,4 +336,5 @@ preloader().then(() => {
   // let the browser paint the revealed page before GSAP does its setup work
   requestAnimationFrame(() => setTimeout(startMotion, 0));
   idle(() => setupCore(liveOK));
+  idle(() => setupPieces(liveOK));
 });
